@@ -1,8 +1,8 @@
-# show-hidden-power-settings
+# Show hidden Windows 11 power settings (processor boost mode missing from Power Options)
 
 A PowerShell script that lists every Windows power setting the Power Options dialog leaves out, shows which flag is keeping each one out, and can put them back in the dialog after writing a CSV backup of every flag. One file, Windows PowerShell 5.1 or PowerShell 7.
 
-I wrote it after finding that "Processor performance boost mode" wasn't in Power Options on my Windows 11 mini PC, although back in August I'd run the unhide command every guide gives and believed it visible ever since. On a Modern Standby machine that command only does half the job.
+I wrote it after finding that "Processor performance boost mode" wasn't in Power Options on my Windows 11 mini PC. Back in August I'd run the unhide command every guide gives on it, and I'd believed it visible ever since. On a Modern Standby machine that command wasn't enough.
 
 ## Why a setting isn't in the dialog
 
@@ -20,9 +20,9 @@ The usual fix is
 powercfg -attributes SUB_PROCESSOR be337238-0d82-4146-a960-4f3749d470c7 -ATTRIB_HIDE
 ```
 
-and it clears bit 0 and leaves the value at 0. That's how boost mode got to 0 here, and 0 keeps it out of the dialog. The same day I used this script to change that one value from 0 to 2, and the Processor power management group in the dialog went from 74 items to 75, boost mode the new one. Reverting from the script's backup put it back to 0 and it was gone again.
+and afterwards the value reads 0. My August script ran it on boost mode, boost mode read 0 when I looked in November, and 0 keeps it out of the dialog. On 30 November I used this script to change that one value from 0 to 2, and the Processor power management group in the dialog went from 74 items to 75, boost mode the new one. Reverting from the script's backup put it back to 0 and it was gone again.
 
-Boost mode isn't the only casualty. The plain Minimum processor state, Maximum processor state and energy performance preference are at 0 on this machine as well, and the dialog listed only their "for Processor Power Efficiency Class 1" and "Class 2" copies. Of the 25 settings stuck at a value without bit 1, 24 are in Processor power management and the other is Sleep > Hibernate after.
+The plain Minimum processor state, Maximum processor state and energy performance preference are at 0 here too, and the dialog listed only their "for Processor Power Efficiency Class 1" and "Class 2" copies. Don't read that as a Windows default. The same August script ran that command on 17 processor settings, these and boost mode among them, and all 17 are in today's 24 processor settings at 0. I never recorded what they read before it ran and I haven't seen an untouched install, so your list may be a lot shorter. Of the 25 settings stuck at a value without bit 1, 24 are in Processor power management and the other is Sleep > Hibernate after.
 
 `powercfg` won't show you any of this. On the active plan here `powercfg /q` prints 169 settings and skips the ones with bit 0 set, `/qh` prints 178, and neither looks at bit 1, so neither can say what the dialog will show.
 
@@ -30,7 +30,7 @@ The flags don't stay where you put them, either. Nine NVMe, AHCI and USB setting
 
 ## Running it
 
-A copy downloaded from GitHub carries the mark of the web, and under `RemoteSigned` `.\show-hidden-power-settings.ps1` refuses to load (I marked a copy and checked). `-ExecutionPolicy Bypass -File` applies to that one process only:
+A file saved through a browser carries the mark of the web, and under `RemoteSigned` `.\show-hidden-power-settings.ps1` refuses to load (I marked a copy and checked). `-ExecutionPolicy Bypass -File` applies to that one process only:
 
 ```powershell
 # list what the dialog doesn't show (default), then every setting with its flag
@@ -88,7 +88,7 @@ The spelling of "Mangement" is Windows'. The names come from the power API, and 
 |---|---|---|
 | `HIDDEN` | bit 0 set | clears bit 0, so 1 becomes 2 on Modern Standby and 0 on classic sleep |
 | `NOSHOW` | Modern Standby, value present without bit 1 | sets bit 1 |
-| `NOVALUE` | Modern Standby, no `Attributes` value at all | nothing, unless you add `-IncludeAbsent`, which writes 2 |
+| `NOVALUE` | Modern Standby, no `Attributes` value at all | nothing, unless you add `-IncludeAbsent` or name the setting with `-SettingGuid`; either writes 2 |
 
 The script reads Modern Standby from the `AoAc` field of `GetPwrCapabilities`, and uses the bit 0 rule alone when that field is 0. Here `-Apply -WhatIf` plans 34 writes (25 from 0 to 2, 9 from 1 to 2), 24 with `-ProcessorOnly` and 43 with `-IncludeAbsent`.
 
@@ -96,7 +96,7 @@ The script reads Modern Standby from the `AoAc` field of `GetPwrCapabilities`, a
 
 Listing, `-All`, `-Backup` and anything with `-WhatIf` only read the registry, and run as a normal user. `-Apply` and `-Revert` write the `Attributes` value under HKLM, so they need an elevated shell; without one they print a warning, change nothing and exit 1. Neither ever touches a power value or a plan. All they change is what the dialog lists.
 
-Before its first write, `-Apply` exports every flag (183 rows here: the 182 settings and one subgroup that carries a flag of its own) to `power-attributes-backup-YYYYMMDD-HHMMSS.csv` next to the script, or to `-BackupPath`, reads the file back and stops if the row count is off. Answer N to the backup under `-Confirm` and nothing is written. When it's done it prints the exact `-Revert` line for that backup.
+Before its first write, `-Apply` exports every flag (183 rows here: the 182 settings and one subgroup that carries a flag of its own) to `power-attributes-backup-YYYYMMDD-HHMMSS.csv` next to the script, or to `-BackupPath`, reads the file back and stops if the row count is off. Answer N to the backup under `-Confirm` and nothing is written. When it's done it prints the `-Revert` command for that backup, in the same `powershell -ExecutionPolicy Bypass -File` form as above.
 
 `-Revert` writes a fresh backup of the flags as they are now before it changes anything, so a revert from the wrong CSV can itself be undone. It only acts on rows whose path is a key one or two GUIDs below `PowerSettings` and whose value is `absent` or 0 to 3, and skips anything else with a warning. A row saying `absent` deletes the value, which puts a setting that had none back the way it was.
 
@@ -114,4 +114,4 @@ Never run: `-Apply` without `-SettingGuid`, the 1-to-2 and absent-to-2 writes, a
 
 I turned CPU boost off on that mini PC in August and got several things wrong before I measured them. The write-up has what boost off cost in clocks, watts and time, which processor settings reach which cores on a chip with two core types, what the scheduling values did, and a read-only status script that checks every plan: [Boost off on a Ryzen AI mini PC: what I measured and what I got wrong](https://sealeycraft8.gumroad.com/l/cool-quiet-boost-off) ($9).
 
-MIT licensed, see `LICENSE`.
+MIT licensed, see [LICENSE](LICENSE).

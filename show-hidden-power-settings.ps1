@@ -12,9 +12,9 @@ Where the flag lives:
 
 What I observed on my Modern Standby machine on 30 November 2026, by reading the dialog:
 of the named settings, 119 of 133 with value 2 were listed and 0 of 22 with value 0 were.
-Boost mode was one of the 22. "powercfg -attributes <sub> <setting> -ATTRIB_HIDE" clears
-bit 0 and leaves 0, so that is how they got there. See TESTED below for the one flip
-I have made.
+Boost mode was one of the 22. After "powercfg -attributes <sub> <setting> -ATTRIB_HIDE"
+the value reads 0, and my August script had run that on boost mode. See TESTED below
+for the one flip I have made.
 
 Usage
   .\show-hidden-power-settings.ps1                  list what is not shown (default)
@@ -318,10 +318,11 @@ if ($PSCmdlet.ParameterSetName -eq 'Apply') {
         } elseif ($WhatIfPreference) { $done++ }
     }
     if ($WhatIfPreference) {
-        ('Would change {0} values. Nothing was written, not even the backup.' -f $done)
+        $vw = 'values'; if ($done -eq 1) { $vw = 'value' }
+        ('Would change {0} {1}. Nothing was written, not even the backup.' -f $done, $vw)
     } else {
         ('Changed {0}, failed {1}.' -f $done, $failed)
-        ('Undo: .\show-hidden-power-settings.ps1 -Revert "{0}"' -f $BackupPath)
+        ('Undo, from an elevated shell: powershell -NoProfile -ExecutionPolicy Bypass -File "{0}" -Revert "{1}"' -f $PSCommandPath, $BackupPath)
         "Close and reopen Power Options to see them: control.exe 'powercfg.cpl,,3'"
     }
     if ($left -gt 0 -and -not $IncludeAbsent) { ('{0} settings with no Attributes value were left alone. -IncludeAbsent covers them.' -f $left) }
@@ -348,7 +349,8 @@ foreach ($g in ($settings | Group-Object SubGuid | Sort-Object { $_.Group[0].Sub
     if ($list.Count -eq 0) { continue }
     $counts = @('HIDDEN', 'NOSHOW', 'NOVALUE') | ForEach-Object { $st = $_; '{0} {1}' -f @($g.Group | Where-Object { $_.State -eq $st }).Count, $st.ToLower() }
     ''
-    ('== {0}  {1}   ({2} settings: {3})' -f $g.Group[0].SubName, $g.Name, $g.Group.Count, ($counts -join ', '))
+    $sw = 'settings'; if ($g.Group.Count -eq 1) { $sw = 'setting' }
+    ('== {0}  {1}   ({2} {3}: {4})' -f $g.Group[0].SubName, $g.Name, $g.Group.Count, $sw, ($counts -join ', '))
     foreach ($s in ($list | Sort-Object Name, Guid)) {
         $nm = $s.Name; if (-not $nm) { $nm = '(no name registered)' }
         ('   {0,-7} attr {1,-6} {2}  {3}' -f $s.State, (Format-Attr $s.Attributes), $s.Guid, $nm)
