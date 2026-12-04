@@ -37,7 +37,7 @@ Usage
 What -Apply writes
   HIDDEN  (bit 0 set):                       clears bit 0 (a whole subgroup: bit 0 only)
   NOSHOW  (Modern Standby, value has no bit 1): sets bit 1
-  NOVALUE (Modern Standby, no value at all):  writes 2, only with -IncludeAbsent
+  NOVALUE (Modern Standby, no value at all):  writes 2, only with -IncludeAbsent or -SettingGuid
   So 1 becomes 2 on a Modern Standby machine and 0 on a classic one.
 
 This is display only. It never touches a power value or a plan.
