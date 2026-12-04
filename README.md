@@ -112,6 +112,6 @@ Never run: `-Apply` without `-SettingGuid`, the 1-to-2 and absent-to-2 writes, a
 
 ## The guide this came out of
 
-I turned CPU boost off on that mini PC in August and got several things wrong before I measured them. The write-up has what boost off cost in clocks, watts and time, which processor settings reach which cores on a chip with two core types, what the scheduling values did, and a read-only status script that checks every plan: [Boost off on a Ryzen AI mini PC: what I measured and what I got wrong](https://sealeycraft8.gumroad.com/l/cool-quiet-boost-off) ($9).
+I turned CPU boost off on that mini PC in August and got several things wrong before I measured them. The write-up has what boost off cost in clocks, watts and time, which processor settings reach which cores on a chip with two core types, what the scheduling values did, and a read-only status script that checks every plan: [Boost off on a Ryzen AI mini PC: what I measured and what I got wrong](https://tegridyreporanch.gumroad.com/l/cool-quiet-boost-off) ($9).
 
 MIT licensed, see [LICENSE](LICENSE).
