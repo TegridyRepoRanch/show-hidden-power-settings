@@ -10,11 +10,11 @@ Where the flag lives:
   bit 1 (value 2) = POWER_ATTRIBUTE_SHOW_AOAC   (AoAC = Modern Standby)
 (names from powrprof.h in the Windows SDK)
 
-What I observed on my Modern Standby machine on 30 November 2026, by reading the dialog:
-of the named settings, 119 of 133 with value 2 were listed and 0 of 22 with value 0 were.
-Boost mode was one of the 22. After "powercfg -attributes <sub> <setting> -ATTRIB_HIDE"
-the value reads 0, and my August script had run that on boost mode. See TESTED below
-for the one flip I have made.
+On my Modern Standby machine I read the dialog itself on 30 November 2026. Of the named
+settings, 119 of the 133 at value 2 were listed and none of the 22 at value 0 were.
+Boost mode was one of the 22. My August script had run
+"powercfg -attributes <sub> <setting> -ATTRIB_HIDE" on it, and after that command the
+value reads 0. TESTED below has the one flip I've made.
 
 Usage
   .\show-hidden-power-settings.ps1                  list what is not shown (default)
@@ -277,7 +277,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Backup') {
 # ------------------------------------------------------------------ apply
 if ($PSCmdlet.ParameterSetName -eq 'Apply') {
     if (-not $WhatIfPreference -and -not (Test-Admin)) { Write-Warning 'Not elevated. -Apply writes under HKLM, so run it from an elevated shell. Add -WhatIf to preview as a normal user. Nothing was changed.'; exit 1 }
-    if (-not $WhatIfPreference) { 'Note: I have run this write path on one setting only, with -SettingGuid. See the header.' }
+    if (-not $WhatIfPreference) { 'Note: I''ve only run this write path on one setting, with -SettingGuid. See the header.' }
     $want = @('HIDDEN', 'NOSHOW'); if ($IncludeAbsent) { $want += 'NOVALUE' }
     $targets = @($rows | Where-Object { $want -contains $_.State })
     if ($ProcessorOnly) { $targets = @($targets | Where-Object { $_.SubGuid -eq $PROCESSOR }) }
